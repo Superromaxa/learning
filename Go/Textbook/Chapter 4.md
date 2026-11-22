@@ -549,6 +549,30 @@ fmt.Println(s.Speak()) // Rex: woof
 
 В интерфейс была скопирована value `Dog`. Если присвоить `&dog`, dynamic value будет указателем, и изменения объекта станут видны через него.
 
+Однако копирование concrete value внутрь интерфейса не является deep copy. Ссылочные поля внутри скопированной структуры могут продолжать вести к общим данным:
+
+```go
+type Bag struct {
+	Items []string
+}
+
+func (b Bag) First() string {
+	return b.Items[0]
+}
+
+type FirstReader interface {
+	First() string
+}
+
+bag := Bag{Items: []string{"old"}}
+var reader FirstReader = bag
+
+bag.Items[0] = "new"
+fmt.Println(reader.First()) // new
+```
+
+В интерфейс скопировался struct `Bag`, включая отдельную копию slice descriptor. Но оба descriptor указывают на один underlying array, поэтому изменение элемента видно через интерфейс. Если вместо изменения элемента присвоить `bag.Items` совершенно новый срез, descriptor внутри интерфейса не заменится. Нужно различать копирование внешней структуры и копирование данных, на которые указывают её поля.
+
 ### §4.2.3. Nil interface и typed nil
 
 Нулевое интерфейсное значение содержит отсутствие и dynamic type, и dynamic value:
